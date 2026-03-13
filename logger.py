@@ -7,34 +7,36 @@ __all__ = ["log_state", "log_event"]
 
 _FPS = 60
 _MAX_SECONDS = 16
-_SPRITE_SAMPLE_LIMIT = 10 # Maximum number of sprites to log per group
+_SPRITE_SAMPLE_LIMIT = 10  # Maximum number of sprites to log per group
 
 _frame_count = 0
 _state_log_initialized = False
 _event_log_initialized = False
 _start_time = datetime.now()
 
+
 def log_state():
     global _frame_count, _state_log_initialized
 
-    # Stop logging after '_MAX_SECONDS' seconds
+    # Stop logging after `_MAX_SECONDS` seconds
     if _frame_count > _FPS * _MAX_SECONDS:
         return
-    
+
     # Take a snapshot approx. once per second
+    _frame_count += 1
     if _frame_count % _FPS != 0:
         return
-    
+
     now = datetime.now()
 
     frame = inspect.currentframe()
     if frame is None:
         return
-    
+
     frame_back = frame.f_back
     if frame_back is None:
         return
-    
+
     local_vars = frame_back.f_locals.copy()
 
     screen_size = []
@@ -51,13 +53,37 @@ def log_state():
                 if i >= _SPRITE_SAMPLE_LIMIT:
                     break
 
-            sprite_info = {"type": sprite.__class__.__name__}
+                sprite_info = {"type": sprite.__class__.__name__}
 
-            if hasattr(sprite, "position"):
-                sprite_info["pos"] = [
-                    round(sprite.position.x, 2),
-                    round(sprite.position.y, 2),
-                ]
+                if hasattr(sprite, "position"):
+                    sprite_info["pos"] = [
+                        round(sprite.position.x, 2),
+                        round(sprite.position.y, 2),
+                    ]
+
+                if hasattr(sprite, "velocity"):
+                    sprite_info["vel"] = [
+                        round(sprite.velocity.x, 2),
+                        round(sprite.velocity.y, 2),
+                    ]
+
+                if hasattr(sprite, "radius"):
+                    sprite_info["rad"] = sprite.radius
+
+                if hasattr(sprite, "rotation"):
+                    sprite_info["rot"] = round(sprite.rotation, 2)
+
+                sprites_data.append(sprite_info)
+
+            game_state[key] = {"count": len(value), "sprites": sprites_data}
+
+        if len(game_state) == 0 and hasattr(value, "position"):
+            sprite_info = {"type": value.__class__.__name__}
+
+            sprite_info["pos"] = [
+                round(value.position.x, 2),
+                round(value.position.y, 2),
+            ]
 
             if hasattr(value, "velocity"):
                 sprite_info["vel"] = [
@@ -89,21 +115,21 @@ def log_state():
     _state_log_initialized = True
 
 
-    def log_event(event_type, **details):
-        global _event_log_initialized
+def log_event(event_type, **details):
+    global _event_log_initialized
 
-        now = datetime.now()
+    now = datetime.now()
 
-        event = {
-            "timestamp": now.strftime("%H:%M:%S.%f")[:-3],
-            "elapsed_s": math.floor((now - _start_time).total_seconds()),
-            "frame": _frame_count,
-            "type": event_type,
-            **details,
-        }
+    event = {
+        "timestamp": now.strftime("%H:%M:%S.%f")[:-3],
+        "elapsed_s": math.floor((now - _start_time).total_seconds()),
+        "frame": _frame_count,
+        "type": event_type,
+        **details,
+    }
 
-        mode = "w" if not _event_log_initialized else "a"
-        with open ("game_events.jsonl", mode) as f:
-            f.write(json.dumps(event) + "\n")
+    mode = "w" if not _event_log_initialized else "a"
+    with open("game_events.jsonl", mode) as f:
+        f.write(json.dumps(event) + "\n")
 
-        _event_log_initialized = True
+    _event_log_initialized = True
