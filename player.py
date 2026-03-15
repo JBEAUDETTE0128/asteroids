@@ -1,4 +1,5 @@
 import pygame
+import random
 from circleshape import CircleShape
 from shot import Shot
 from constants import PLAYER_RADIUS
@@ -43,6 +44,8 @@ class Player(CircleShape):
             self.move(-dt)
         if keys[pygame.K_SPACE]:
             self.shoot()
+        if keys[pygame.K_o]:
+            self.triple_shoot()
 
     def move(self, dt):
         unit_vector = pygame.Vector2(0, 1)
@@ -62,3 +65,22 @@ class Player(CircleShape):
         rotated_with_speed_vector = rotated_vector * PLAYER_SHOOT_SPEED
         shot.position = self.position + forward * self.radius
         shot.velocity += rotated_with_speed_vector
+
+    def triple_shoot(self):
+            if self.shot_cooldown > 0:
+                return
+            else:
+                self.shot_cooldown = PLAYER_SHOOT_COOLDOWN_SECONDS
+            shot_zero = Shot(self.position.x, self.position.y, SHOT_RADIUS)
+            shot_one = Shot(self.position.x, self.position.y, SHOT_RADIUS)
+            shot_two = Shot(self.position.x, self.position.y, SHOT_RADIUS)
+            forward = pygame.Vector2(0, 1).rotate(self.rotation)
+            unit_vector = pygame.Vector2(0, 1)
+            rotated_vector = unit_vector.rotate(self.rotation)
+            rotated_with_speed_vector = rotated_vector * PLAYER_SHOOT_SPEED
+            shot_zero.position = self.position + forward * self.radius
+            shot_zero.velocity += rotated_with_speed_vector
+            shot_one.position = self.position + forward * self.radius
+            shot_one.velocity += rotated_with_speed_vector.rotate(30)
+            shot_two.position = self.position + forward * self.radius
+            shot_two.velocity += rotated_with_speed_vector.rotate(-30)
